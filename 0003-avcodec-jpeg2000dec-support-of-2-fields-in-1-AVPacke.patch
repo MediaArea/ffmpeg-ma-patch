@@ -1,18 +1,18 @@
-From e623be043666fc7c827d87c807be39e1fa3c306e Mon Sep 17 00:00:00 2001
+From 0a37deecc2d7f8d4167c509681bd0e5eedcae802 Mon Sep 17 00:00:00 2001
 From: Jerome Martinez <jerome@mediaarea.net>
 Date: Tue, 20 Feb 2024 16:04:11 +0100
 Subject: [PATCH 03/19] avcodec/jpeg2000dec: support of 2 fields in 1 AVPacket
 
 ---
- libavcodec/jpeg2000dec.c | 89 +++++++++++++++++++++++++++++++++-------
+ libavcodec/jpeg2000dec.c | 90 +++++++++++++++++++++++++++++++++-------
  libavcodec/jpeg2000dec.h |  5 +++
- 2 files changed, 80 insertions(+), 14 deletions(-)
+ 2 files changed, 81 insertions(+), 14 deletions(-)
 
 diff --git a/libavcodec/jpeg2000dec.c b/libavcodec/jpeg2000dec.c
-index 7acb117..5f7a0c7 100644
+index 25d912d..d4564a1 100644
 --- a/libavcodec/jpeg2000dec.c
 +++ b/libavcodec/jpeg2000dec.c
-@@ -208,6 +208,8 @@ static int get_siz(Jpeg2000DecoderContext *s)
+@@ -211,6 +211,8 @@ static int get_siz(Jpeg2000DecoderContext *s)
      int ret;
      int o_dimx, o_dimy; //original image dimensions.
      int dimx, dimy;
@@ -21,7 +21,7 @@ index 7acb117..5f7a0c7 100644
  
      if (bytestream2_get_bytes_left(&s->g) < 36) {
          av_log(s->avctx, AV_LOG_ERROR, "Insufficient space for SIZ\n");
-@@ -225,7 +227,7 @@ static int get_siz(Jpeg2000DecoderContext *s)
+@@ -228,7 +230,7 @@ static int get_siz(Jpeg2000DecoderContext *s)
      s->tile_offset_y  = bytestream2_get_be32u(&s->g); // YT0Siz
      ncomponents       = bytestream2_get_be16u(&s->g); // CSiz
  
@@ -30,7 +30,7 @@ index 7acb117..5f7a0c7 100644
          avpriv_request_sample(s->avctx, "Large Dimensions");
          return AVERROR_PATCHWELCOME;
      }
-@@ -336,6 +338,17 @@ static int get_siz(Jpeg2000DecoderContext *s)
+@@ -339,6 +341,17 @@ static int get_siz(Jpeg2000DecoderContext *s)
              return AVERROR(ENOMEM);
      }
  
@@ -48,7 +48,7 @@ index 7acb117..5f7a0c7 100644
      /* compute image size with reduction factor */
      o_dimx = ff_jpeg2000_ceildivpow2(s->width  - s->image_offset_x,
                                                 s->reduction_factor);
-@@ -348,7 +361,7 @@ static int get_siz(Jpeg2000DecoderContext *s)
+@@ -351,7 +364,7 @@ static int get_siz(Jpeg2000DecoderContext *s)
          dimy = FFMAX(dimy, ff_jpeg2000_ceildiv(o_dimy, s->cdy[i]));
      }
  
@@ -57,7 +57,7 @@ index 7acb117..5f7a0c7 100644
      if (ret < 0)
          return ret;
  
-@@ -2354,7 +2367,7 @@ static inline int tile_codeblocks(const Jpeg2000DecoderContext *s, Jpeg2000Tile
+@@ -2377,7 +2390,7 @@ static inline int tile_codeblocks(const Jpeg2000DecoderContext *s, Jpeg2000Tile
                                                                                                    \
              y    = tile->comp[compno].coord[1][0] -                                               \
                     ff_jpeg2000_ceildiv(s->image_offset_y, s->cdy[compno]);                        \
@@ -66,7 +66,7 @@ index 7acb117..5f7a0c7 100644
              for (; y < h; y++) {                                                                  \
                  PIXEL *dst;                                                                       \
                                                                                                    \
-@@ -2381,7 +2394,7 @@ static inline int tile_codeblocks(const Jpeg2000DecoderContext *s, Jpeg2000Tile
+@@ -2404,7 +2417,7 @@ static inline int tile_codeblocks(const Jpeg2000DecoderContext *s, Jpeg2000Tile
                          dst += pixelsize;                                                         \
                      }                                                                             \
                  }                                                                                 \
@@ -75,7 +75,7 @@ index 7acb117..5f7a0c7 100644
              }                                                                                     \
          }                                                                                         \
                                                                                                    \
-@@ -2856,13 +2869,14 @@ static av_cold int jpeg2000_decode_init(AVCodecContext *avctx)
+@@ -2909,13 +2922,14 @@ static av_cold int jpeg2000_decode_init(AVCodecContext *avctx)
  }
  
  static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
@@ -92,7 +92,7 @@ index 7acb117..5f7a0c7 100644
      s->curtileno = -1;
      memset(s->cdef, -1, sizeof(s->cdef));
  
-@@ -2894,20 +2908,51 @@ static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
+@@ -2947,8 +2961,40 @@ static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
          ret = AVERROR_INVALIDDATA;
          goto end;
      }
@@ -111,7 +111,7 @@ index 7acb117..5f7a0c7 100644
 +
      if (ret = jpeg2000_read_main_headers(s))
          goto end;
- 
++
 +    codestream_size = buf_size - bytestream2_get_bytes_left(&s->g);
 +
 +    /* management of frames having 2 separate codestreams */
@@ -130,8 +130,10 @@ index 7acb117..5f7a0c7 100644
 +        return jpeg2000_decode_frame(avctx, picture, buf, buf_size);
 +    }
 +
-     if (s->sar.num && s->sar.den)
-         avctx->sample_aspect_ratio = s->sar;
+     if (!s->ncomponents) {
+         av_log(avctx, AV_LOG_ERROR, "Missing SIZ\n");
+         ret = AVERROR_INVALIDDATA;
+@@ -2960,12 +3006,12 @@ static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
      s->sar.num = s->sar.den = 0;
  
      if (avctx->skip_frame >= AVDISCARD_ALL) {
@@ -147,7 +149,7 @@ index 7acb117..5f7a0c7 100644
          goto end;
  
      if (ret = jpeg2000_read_bitstream_packets(s))
-@@ -2920,17 +2965,33 @@ static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
+@@ -2978,17 +3024,33 @@ static int jpeg2000_decode_frame(AVCodecContext *avctx, AVFrame *picture,
      avctx->execute2(avctx, jpeg2000_decode_tile, picture, NULL,
                      s->numXtiles * s->numYtiles);
  
@@ -185,7 +187,7 @@ index 7acb117..5f7a0c7 100644
      return ret;
  }
  
-@@ -2947,7 +3008,7 @@ static int jpeg2000_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+@@ -3005,7 +3067,7 @@ static int jpeg2000_receive_frame(AVCodecContext *avctx, AVFrame *frame)
          if (ret < 0)
              return ret;
  
@@ -195,13 +197,13 @@ index 7acb117..5f7a0c7 100644
          av_packet_unref(avpkt);
          if (ret < 0)
 diff --git a/libavcodec/jpeg2000dec.h b/libavcodec/jpeg2000dec.h
-index fce3823..457cb5c 100644
+index 0702948..3fd4f50 100644
 --- a/libavcodec/jpeg2000dec.h
 +++ b/libavcodec/jpeg2000dec.h
-@@ -120,6 +120,11 @@ typedef struct Jpeg2000DecoderContext {
+@@ -123,6 +123,11 @@ typedef struct Jpeg2000DecoderContext {
  
-     /*options parameters*/
-     int             reduction_factor;
+     enum AVPixelFormat input_pix_fmt;
+     enum AVColorRange input_color_range;
 +
 +    /* field info */
 +    int8_t          has_2_fields;
