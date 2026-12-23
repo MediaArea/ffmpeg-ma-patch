@@ -1,4 +1,4 @@
-From 3f4fa9ca1693c2caf8e2e8ccde00b8efc006c1a8 Mon Sep 17 00:00:00 2001
+From 89045f6a3ebeaf203669bc865985b51c9e869ce5 Mon Sep 17 00:00:00 2001
 From: Jerome Martinez <jerome@mediaarea.net>
 Date: Wed, 3 Sep 2025 19:54:10 +0200
 Subject: [PATCH 07/19] matroskaenc: remove unused MaxBlockAdditionID
@@ -24,7 +24,7 @@ For video tracks: simplify the temporary storage with only a void element and Ma
  15 files changed, 51 insertions(+), 51 deletions(-)
 
 diff --git a/libavformat/matroskaenc.c b/libavformat/matroskaenc.c
-index 136f3a1..5190cf0 100644
+index cb394d1..ce5a662 100644
 --- a/libavformat/matroskaenc.c
 +++ b/libavformat/matroskaenc.c
 @@ -1709,16 +1709,16 @@ static void mkv_write_blockadditionmapping(AVFormatContext *s, const MatroskaMux
@@ -47,7 +47,7 @@ index 136f3a1..5190cf0 100644
                              + 4 /* BlockAddIDValue */
                              + 4 /* BlockAddIDType */);
          }
-@@ -3426,7 +3426,7 @@ after_cues:
+@@ -3436,7 +3436,7 @@ after_cues:
          for (unsigned i = 0; i < s->nb_streams; i++) {
              const mkv_track *track = &mkv->tracks[i];
  
@@ -205,77 +205,77 @@ index 8c565a0..95dd3f9 100644
 +472644 tests/data/lavf/lavf.mkv_attachment
  tests/data/lavf/lavf.mkv_attachment CRC=0x5df3232f
 diff --git a/tests/ref/seek/lavf-mkv b/tests/ref/seek/lavf-mkv
-index 9256c4a..9a9091b 100644
+index e0f3e84..c69b0dc 100644
 --- a/tests/ref/seek/lavf-mkv
 +++ b/tests/ref/seek/lavf-mkv
 @@ -1,48 +1,48 @@
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:0  ts:-1.000000
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts: 1.894167
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292147 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292143 size:   209
  ret: 0         st: 0 flags:0  ts: 0.788330
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st: 0 flags:1  ts:-0.317500
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
- ret:-1         st: 1 flags:0  ts: 2.576670
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 1 flags:0  ts: 2.576670
  ret: 0         st: 1 flags:1  ts: 1.470840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320208 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320204 size:   209 skip:0 discard:347
- ret: 0         st:-1 flags:0  ts: 0.365002
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146897 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146893 size: 27925
- ret: 0         st:-1 flags:1  ts:-0.740831
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
- ret:-1         st: 0 flags:0  ts: 2.153340
- ret: 0         st: 0 flags:1  ts: 1.047500
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
+ ret: 0         st:-1 flags:0  ts: 0.365002
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret: 0         st:-1 flags:1  ts:-0.740831
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 0 flags:0  ts: 2.153340
+ ret: 0         st: 0 flags:1  ts: 1.047500
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292147 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292143 size:   209
  ret: 0         st: 1 flags:0  ts:-0.058330
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st: 1 flags:1  ts: 2.835840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320208 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320204 size:   209 skip:0 discard:347
- ret:-1         st:-1 flags:0  ts: 1.730004
- ret: 0         st:-1 flags:1  ts: 0.624171
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146897 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146893 size: 27925
- ret: 0         st: 0 flags:0  ts:-0.481660
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
- ret: 0         st: 0 flags:1  ts: 2.412510
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
- ret:-1         st: 1 flags:0  ts: 1.306670
+ ret:-ERANGE    st:-1 flags:0  ts: 1.730004
+ ret: 0         st:-1 flags:1  ts: 0.624171
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:0  ts:-0.481660
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:1  ts: 2.412510
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292147 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292143 size:   209
+ ret:-ERANGE    st: 1 flags:0  ts: 1.306670
  ret: 0         st: 1 flags:1  ts: 0.200840
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:0  ts:-0.904994
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts: 1.989173
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292147 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292143 size:   209
  ret: 0         st: 0 flags:0  ts: 0.883340
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:1  ts:-0.222490
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 1 flags:0  ts: 2.671670
+ ret: 0         st: 1 flags:1  ts: 1.565840
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292364 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292360 size: 27834
- ret: 0         st: 0 flags:1  ts:-0.222490
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
- ret:-1         st: 1 flags:0  ts: 2.671670
- ret: 0         st: 1 flags:1  ts: 1.565840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320208 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320204 size:   209 skip:0 discard:347
  ret: 0         st:-1 flags:0  ts: 0.460008
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146897 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146893 size: 27925
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts:-0.645825
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    912 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    908 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    696 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    692 size:   208 skip:481 discard:0

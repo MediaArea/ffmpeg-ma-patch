@@ -1,4 +1,4 @@
-From 99a0b79efa8fdc1a68fd9b8d88c63351884e5747 Mon Sep 17 00:00:00 2001
+From bd4e6fe5a0d3230e61cecda50ffade8a708fc54f Mon Sep 17 00:00:00 2001
 From: Jerome Martinez <jerome@mediaarea.net>
 Date: Thu, 4 Sep 2025 20:17:55 +0200
 Subject: [PATCH 12/19] matroskadec: read timecode in BlockAddition
@@ -9,7 +9,7 @@ Subject: [PATCH 12/19] matroskadec: read timecode in BlockAddition
  2 files changed, 35 insertions(+)
 
 diff --git a/libavformat/matroska.h b/libavformat/matroska.h
-index c6986cfd1d..7d22093672 100644
+index c6986cf..7d22093 100644
 --- a/libavformat/matroska.h
 +++ b/libavformat/matroska.h
 @@ -361,6 +361,7 @@ typedef enum {
@@ -21,18 +21,18 @@ index c6986cfd1d..7d22093672 100644
    MATROSKA_BLOCK_ADD_ID_TYPE_DVVC                   = 0x64767643, // MKBETAG('d','v','v','C')
    MATROSKA_BLOCK_ADD_ID_TYPE_HVCE                   = 0x68766345, // MKBETAG('h','v','c','E')
 diff --git a/libavformat/matroskadec.c b/libavformat/matroskadec.c
-index 18849af689..03e7e21010 100644
+index 14d611d..1ec585c 100644
 --- a/libavformat/matroskadec.c
 +++ b/libavformat/matroskadec.c
-@@ -296,6 +296,7 @@ typedef struct MatroskaTrack {
+@@ -327,6 +327,7 @@ typedef struct MatroskaTrack {
  
      uint32_t palette[AVPALETTE_COUNT];
      int has_palette;
 +    int add_block_timecode_count;
- } MatroskaTrack;
  
- typedef struct MatroskaAttachment {
-@@ -2559,6 +2560,9 @@ static int mkv_parse_block_addition_mappings(AVFormatContext *s, AVStream *st, M
+     int start_searched;      ///< the search of the first block is not run twice
+     int start_located;
+@@ -2657,6 +2658,9 @@ static int mkv_parse_block_addition_mappings(AVFormatContext *s, AVStream *st, M
                      return AVERROR_INVALIDDATA;
              }
              break;
@@ -42,7 +42,7 @@ index 18849af689..03e7e21010 100644
          case MATROSKA_BLOCK_ADD_ID_TYPE_DVCC:
          case MATROSKA_BLOCK_ADD_ID_TYPE_DVVC:
              if ((ret = mkv_parse_dvcc_dvvc(s, st, track, &mapping->extradata)) < 0)
-@@ -4135,6 +4139,36 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
+@@ -4369,6 +4373,36 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
          }
          break;
      }
@@ -80,5 +80,5 @@ index 18849af689..03e7e21010 100644
          side_data = av_packet_new_side_data(pkt, AV_PKT_DATA_MATROSKA_BLOCKADDITIONAL,
                                          size + (size_t)8);
 -- 
-2.52.0
+2.56.1
 
