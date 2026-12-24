@@ -1,4 +1,4 @@
-From 8c9092be4559b6992ec6cf0afd711f1751744c1f Mon Sep 17 00:00:00 2001
+From 17f92e521ceaa01ac3958f18b5df9e06a290ce98 Mon Sep 17 00:00:00 2001
 From: Jerome Martinez <jerome@mediaarea.net>
 Date: Thu, 4 Dec 2025 17:31:32 +0100
 Subject: [PATCH 19/19] decklink_dec: support labels
@@ -22,7 +22,7 @@ Subject: [PATCH 19/19] decklink_dec: support labels
  15 files changed, 440 insertions(+), 126 deletions(-)
 
 diff --git a/fftools/ffprobe.c b/fftools/ffprobe.c
-index a3fa46f..73f13ef 100644
+index dd04ec5..4f09349 100644
 --- a/fftools/ffprobe.c
 +++ b/fftools/ffprobe.c
 @@ -1569,15 +1569,48 @@ static void print_frame_side_data(AVTextFormatContext *tfc,
@@ -305,10 +305,10 @@ index aca8c48..71102b9 100644
 +    return av_packet_add_s12m_timecode_to_side_data_internal(ctx, sd->data, sd->size, flags, tc, id, title);
 +}
 diff --git a/libavformat/avformat.h b/libavformat/avformat.h
-index 5d1cead..096ca6f 100644
+index bb8318b..c9c5e89 100644
 --- a/libavformat/avformat.h
 +++ b/libavformat/avformat.h
-@@ -3208,6 +3208,31 @@ void av_dump_format(AVFormatContext *ic,
+@@ -3213,6 +3213,31 @@ void av_dump_format(AVFormatContext *ic,
                      const char *url,
                      int is_output);
  
@@ -434,7 +434,7 @@ index 7d22093..02d8516 100644
  /* IDs in the seekhead master */
  #define MATROSKA_ID_SEEKENTRY  0x4DBB
 diff --git a/libavformat/matroskadec.c b/libavformat/matroskadec.c
-index 6da0e7d..1c41bd1 100644
+index 1ec585c..c7846f7 100644
 --- a/libavformat/matroskadec.c
 +++ b/libavformat/matroskadec.c
 @@ -50,6 +50,7 @@
@@ -452,8 +452,8 @@ index 6da0e7d..1c41bd1 100644
 +    char *title;
  } MatroskaBlockAdditionMapping;
  
- typedef struct MatroskaTrack {
-@@ -368,6 +370,7 @@ typedef struct MatroskaTagTarget {
+ /** A block a seek can land on. */
+@@ -390,6 +392,7 @@ typedef struct MatroskaTagTarget {
      uint64_t trackuid;
      uint64_t chapteruid;
      uint64_t attachuid;
@@ -461,7 +461,7 @@ index 6da0e7d..1c41bd1 100644
  } MatroskaTagTarget;
  
  typedef struct MatroskaTags {
-@@ -479,7 +482,7 @@ typedef struct MatroskaDemuxContext {
+@@ -505,7 +508,7 @@ typedef struct MatroskaDemuxContext {
  // Removing the sizes breaks MSVC.
  static EbmlSyntax ebml_syntax[3], matroska_segment[9], matroska_track_video_color[15], matroska_track_video[19],
                    matroska_track[33], matroska_track_encoding[6], matroska_track_encodings[2],
@@ -470,7 +470,7 @@ index 6da0e7d..1c41bd1 100644
                    matroska_attachments[2], matroska_chapter[9], matroska_edition[6], matroska_chapters[2],
                    matroska_index_entry[3], matroska_index[2], matroska_tag[3], matroska_tags[2], matroska_seekhead[2],
                    matroska_blockadditions[2], matroska_blockgroup[8], matroska_cluster_parsing[8];
-@@ -634,6 +637,7 @@ static EbmlSyntax matroska_block_addition_mapping[] = {
+@@ -660,6 +663,7 @@ static EbmlSyntax matroska_block_addition_mapping[] = {
      { MATROSKA_ID_BLKADDIDNAME,       EBML_STR,  0, 0, offsetof(MatroskaBlockAdditionMapping, name) },
      { MATROSKA_ID_BLKADDIDTYPE,       EBML_UINT, 0, 0, offsetof(MatroskaBlockAdditionMapping, type), { .u = MATROSKA_BLOCK_ADD_ID_TYPE_DEFAULT } },
      { MATROSKA_ID_BLKADDIDEXTRADATA,  EBML_BIN,  0, 0, offsetof(MatroskaBlockAdditionMapping, extradata) },
@@ -478,7 +478,7 @@ index 6da0e7d..1c41bd1 100644
      CHILD_OF(matroska_track)
  };
  
-@@ -761,6 +765,7 @@ static EbmlSyntax matroska_tagtargets[] = {
+@@ -787,6 +791,7 @@ static EbmlSyntax matroska_tagtargets[] = {
      { MATROSKA_ID_TAGTARGETS_TRACKUID,   EBML_UINT, 0, 0, offsetof(MatroskaTagTarget, trackuid),   { .u = 0 } },
      { MATROSKA_ID_TAGTARGETS_CHAPTERUID, EBML_UINT, 0, 0, offsetof(MatroskaTagTarget, chapteruid), { .u = 0 } },
      { MATROSKA_ID_TAGTARGETS_ATTACHUID,  EBML_UINT, 0, 0, offsetof(MatroskaTagTarget, attachuid),  { .u = 0 } },
@@ -486,7 +486,7 @@ index 6da0e7d..1c41bd1 100644
      CHILD_OF(matroska_tag)
  };
  
-@@ -1895,6 +1900,35 @@ static void matroska_convert_tag(AVFormatContext *s, EbmlList *list,
+@@ -1926,6 +1931,35 @@ static void matroska_convert_tag(AVFormatContext *s, EbmlList *list,
      ff_metadata_conv(metadata, NULL, ff_mkv_metadata_conv);
  }
  
@@ -522,7 +522,7 @@ index 6da0e7d..1c41bd1 100644
  static void matroska_convert_tags(AVFormatContext *s)
  {
      MatroskaDemuxContext *matroska = s->priv_data;
-@@ -1945,7 +1979,12 @@ static void matroska_convert_tags(AVFormatContext *s)
+@@ -1976,7 +2010,12 @@ static void matroska_convert_tags(AVFormatContext *s)
              for (j = 0; j < matroska->tracks.nb_elem; j++) {
                  if (track[j].uid == tags[i].target.trackuid &&
                      track[j].stream) {
@@ -536,7 +536,7 @@ index 6da0e7d..1c41bd1 100644
                                           &track[j].stream->metadata, NULL);
                      found = 1;
                 }
-@@ -3596,6 +3635,18 @@ static int matroska_parse_dovi_streams(AVFormatContext *s)
+@@ -3629,6 +3668,18 @@ static int matroska_parse_dovi_streams(AVFormatContext *s)
      stg->params.layered_video->width = bl_st->codecpar->width;
      stg->params.layered_video->height = bl_st->codecpar->height;
  
@@ -555,7 +555,7 @@ index 6da0e7d..1c41bd1 100644
      return 0;
  }
  
-@@ -4346,29 +4397,8 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
+@@ -4379,29 +4430,8 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
              break;
          }
  
@@ -830,77 +830,77 @@ index 1b15130..446274c 100644
 +472977 tests/data/lavf/lavf.mkv_attachment
  tests/data/lavf/lavf.mkv_attachment CRC=0x5df3232f
 diff --git a/tests/ref/seek/lavf-mkv b/tests/ref/seek/lavf-mkv
-index 2bd0870..f5a2591 100644
+index e6498a8..b8c92bb 100644
 --- a/tests/ref/seek/lavf-mkv
 +++ b/tests/ref/seek/lavf-mkv
 @@ -1,48 +1,48 @@
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:0  ts:-1.000000
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts: 1.894167
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292220 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292476 size:   209
  ret: 0         st: 0 flags:0  ts: 0.788330
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st: 0 flags:1  ts:-0.317500
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
- ret:-1         st: 1 flags:0  ts: 2.576670
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 1 flags:0  ts: 2.576670
  ret: 0         st: 1 flags:1  ts: 1.470840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320281 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320537 size:   209 skip:0 discard:347
- ret: 0         st:-1 flags:0  ts: 0.365002
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146970 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 147226 size: 27925
- ret: 0         st:-1 flags:1  ts:-0.740831
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
- ret:-1         st: 0 flags:0  ts: 2.153340
- ret: 0         st: 0 flags:1  ts: 1.047500
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
+ ret: 0         st:-1 flags:0  ts: 0.365002
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret: 0         st:-1 flags:1  ts:-0.740831
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 0 flags:0  ts: 2.153340
+ ret: 0         st: 0 flags:1  ts: 1.047500
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292220 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292476 size:   209
  ret: 0         st: 1 flags:0  ts:-0.058330
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st: 1 flags:1  ts: 2.835840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320281 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320537 size:   209 skip:0 discard:347
- ret:-1         st:-1 flags:0  ts: 1.730004
- ret: 0         st:-1 flags:1  ts: 0.624171
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146970 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 147226 size: 27925
- ret: 0         st: 0 flags:0  ts:-0.481660
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
- ret: 0         st: 0 flags:1  ts: 2.412510
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
- ret:-1         st: 1 flags:0  ts: 1.306670
+ ret:-ERANGE    st:-1 flags:0  ts: 1.730004
+ ret: 0         st:-1 flags:1  ts: 0.624171
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:0  ts:-0.481660
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:1  ts: 2.412510
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292220 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292476 size:   209
+ ret:-ERANGE    st: 1 flags:0  ts: 1.306670
  ret: 0         st: 1 flags:1  ts: 0.200840
 -ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
 +ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:0  ts:-0.904994
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts: 1.989173
--ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
-+ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
+-ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292220 size:   209
++ret: 0         st: 1 flags:1 dts: 0.955620 pts: 0.955620 pos: 292476 size:   209
  ret: 0         st: 0 flags:0  ts: 0.883340
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret: 0         st: 0 flags:1  ts:-0.222490
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
+ ret:-ERANGE    st: 1 flags:0  ts: 2.671670
+ ret: 0         st: 1 flags:1  ts: 1.565840
 -ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292437 size: 27834
 +ret: 0         st: 0 flags:1 dts: 0.960000 pts: 0.960000 pos: 292693 size: 27834
- ret: 0         st: 0 flags:1  ts:-0.222490
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
- ret:-1         st: 1 flags:0  ts: 2.671670
- ret: 0         st: 1 flags:1  ts: 1.565840
--ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320281 size:   209 skip:0 discard:347
-+ret: 0         st: 1 flags:1 dts: 0.981750 pts: 0.981750 pos: 320537 size:   209 skip:0 discard:347
  ret: 0         st:-1 flags:0  ts: 0.460008
--ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 146970 size: 27925
-+ret: 0         st: 0 flags:1 dts: 0.480000 pts: 0.480000 pos: 147226 size: 27925
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
  ret: 0         st:-1 flags:1  ts:-0.645825
--ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:    985 size: 27837
-+ret: 0         st: 0 flags:1 dts: 0.000000 pts: 0.000000 pos:   1241 size: 27837
+-ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:    769 size:   208 skip:481 discard:0
++ret: 0         st: 1 flags:1 dts:-0.010910 pts:-0.010910 pos:   1025 size:   208 skip:481 discard:0
