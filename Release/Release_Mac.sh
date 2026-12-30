@@ -328,7 +328,7 @@ pushd "${output_directory}"
             case "${bin}" in
                 universal/bin/*)
                     codesign --force --options runtime --timestamp \
-                        --entitlements "${release_directory}/Resource/ffmpeg.entitlements" \
+                        --entitlements "${release_directory}/Mac/ffmpeg.entitlements" \
                         --sign "Developer ID Application: ${MACOS_CODESIGN_IDENTITY}" "${bin}"
                     ;;
                 *)
@@ -392,7 +392,7 @@ if [ "${build_type}" != "static" ] ; then
             install_name_tool -add_rpath "/usr/local/lib/ffmpeg-ma/lib" usr/local/bin/$(basename ${bin})
             if [ -n "${MACOS_CODESIGN_IDENTITY}" ] ; then
                 codesign --force --options runtime --timestamp \
-                    --entitlements "${release_directory}/Resource/ffmpeg.entitlements" \
+                    --entitlements "${release_directory}/Mac/ffmpeg.entitlements" \
                     --sign "Developer ID Application: ${MACOS_CODESIGN_IDENTITY}" "usr/local/bin/$(basename ${bin})"
             fi
         done
@@ -417,37 +417,13 @@ if [ "${build_type}" != "static" ] ; then
         trap "rm -rf ${tmp_path}" EXIT
 
         tmp_files="tmp-ffmpeg-ma"
-        tmp_dmg="tmp-ffmpeg-ma.dmg"
 
-        mkdir -p "${tmp_path}/${tmp_files}"
+        cp -R "${release_directory}/Mac/Skel" "${tmp_path}/${tmp_files}"
         cp -a "../ffmpeg-ma.pkg" "${tmp_path}/${tmp_files}/"
         mkdir -p "${tmp_path}/${tmp_files}/.background"
-        cp "${root_directory}/ffmpeg/patches/Release/Resource/Logo_White.icns" "${tmp_path}/${tmp_files}/.background/"
+        cp "${root_directory}/ffmpeg/patches/Release/Mac/Logo_White.icns" "${tmp_path}/${tmp_files}/.background/"
 
-        hdiutil create "${tmp_path}/${tmp_dmg}" -ov -fs HFS+ -format UDRW -volname "ffmpeg-ma" -srcfolder "${tmp_path}/${tmp_files}"
-        hdiutil attach -readwrite -noverify "${tmp_path}/${tmp_dmg}"
-
-        sleep 1
-
-        echo '
-            tell application "Finder"
-                tell disk "ffmpeg-ma"
-                    open
-                    set current view of container window to icon view
-                    set toolbar visible of container window to false
-                    set the bounds of container window to {400, 100, 950, 600}
-                    set viewOptions to the icon view options of container window
-                    set arrangement of viewOptions to not arranged
-                    set icon size of viewOptions to 72
-                    set background picture of viewOptions to file ".background:Logo_White.icns"
-                    set position of item "ffmpeg-ma.pkg" of container window to {125, 175}
-                    close
-                end tell
-            end tell
-        ' | osascript
-
-        hdiutil detach "/Volumes/ffmpeg-ma"
-        hdiutil convert "${tmp_path}/${tmp_dmg}" -format UDBZ -o "../ffmpeg-ma_${version}_Mac.dmg"
+        hdiutil create "../ffmpeg-ma_${version}_Mac.dmg" -ov -fs HFS+ -format UDBZ -volname "ffmpeg-ma" -srcfolder "${tmp_path}/${tmp_files}"
 
         # Sign .dmg
         if [ -n "${MACOS_CODESIGN_IDENTITY}" ] ; then
